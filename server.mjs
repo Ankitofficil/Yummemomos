@@ -162,6 +162,21 @@ function validate(c) {
     if (!/^[\w-]{11}$/.test(v.id.trim()))
       return `Video "${v.title || v.id}": “${v.id}” is not a YouTube video ID — paste the full YouTube link`;
   }
+  // Mirrors admin-panel.mjs. Without this a blank "Add location" row saved
+  // from the live panel reached the site as an empty franchise card.
+  if ('franchise' in c) {
+    if (!Array.isArray(c.franchise)) return '"franchise" must be a list';
+    for (const f of c.franchise) {
+      if (!f.city?.trim()) return 'Every franchise location needs a city';
+      if (!f.partner?.trim()) return `Franchise "${f.city}" needs a partner name`;
+      for (const k of ['phone', 'whatsapp']) {
+        if (f[k] && !/^[\d+\s-]{6,}$/.test(f[k]))
+          return `Franchise "${f.city}": ${k} must be digits (with country code), e.g. 919142081374`;
+      }
+      if (f.image != null && (typeof f.image !== 'string' || !f.image.startsWith('/')))
+        return `Franchise "${f.city}": image must be a site path`;
+    }
+  }
   return null;
 }
 
