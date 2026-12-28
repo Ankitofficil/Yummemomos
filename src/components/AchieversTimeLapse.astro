@@ -145,12 +145,12 @@ const slides = achievers
     margin: 0;
     opacity: 0;
     visibility: hidden;
-    transition: opacity 0.9s var(--ease-out-soft), visibility 0s linear 0.9s;
+    transition: opacity 0.55s var(--ease-out-soft), visibility 0s linear 0.55s;
   }
   .tl-slide[data-active='true'] {
     opacity: 1;
     visibility: visible;
-    transition: opacity 0.9s var(--ease-out-soft), visibility 0s;
+    transition: opacity 0.55s var(--ease-out-soft), visibility 0s;
   }
   /* Photos of one achiever stack in the frame and crossfade between
      themselves, so a gallery rotates without moving the caption. */
@@ -161,13 +161,14 @@ const slides = achievers
     height: 100%;
     object-fit: cover;
     opacity: 0;
-    transition: opacity 0.7s var(--ease-out-soft);
+    transition: opacity 0.55s var(--ease-out-soft);
     /* Ken Burns drift gives the sequence its "time-lapse" feel. */
     transform: scale(1.04);
   }
   .tl-img[data-photo-active='true'] { opacity: 1; }
   .tl-slide[data-active='true'] .tl-img[data-photo-active='true'] {
-    animation: tl-kenburns 7s ease-out forwards;
+    /* Matches the 3s cadence, so the drift completes before the next photo. */
+    animation: tl-kenburns 3.2s ease-out forwards;
   }
 
   /* "2/5" marker, so a multi-photo achiever reads as a gallery. */
@@ -300,7 +301,7 @@ const slides = achievers
   }
   .tl-dot[aria-selected='true'] .tl-dot-fill { width: 100%; }
   .tl-dot[aria-selected='true'][data-running='true'] .tl-dot-fill {
-    animation: tl-fill var(--tl-delay, 5s) linear forwards;
+    animation: tl-fill var(--tl-delay, 3s) linear forwards;
   }
   @keyframes tl-fill {
     from { width: var(--tl-from, 0%); }
@@ -327,7 +328,7 @@ const slides = achievers
 
     const dots = [...root.querySelectorAll<HTMLElement>('[data-tl-dot]')];
     const counter = document.querySelector<HTMLElement>('[data-tl-index]');
-    const DELAY = 5000;
+    const DELAY = 3000;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
 
     let current = 0;
