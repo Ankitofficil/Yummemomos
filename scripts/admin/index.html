@@ -167,6 +167,29 @@
   .thumb.none { display: grid; place-items: center; color: var(--ink-40); font-size: 1.4rem; }
   .img-note { font-size: 0.8rem; color: var(--ink-70); }
 
+  /* --- photo gallery (achievers) --- */
+  .ph-head { display: flex; align-items: center; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+  .ph-grid {
+    display: grid; gap: 10px; margin-top: 10px;
+    grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  }
+  .ph { position: relative; }
+  .ph-img {
+    width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px;
+    border: 1.5px solid rgba(43, 21, 8, 0.25); background: var(--cream); display: block;
+  }
+  /* Order badge: the number is the rotation order on the site. */
+  .ph-n {
+    position: absolute; left: 6px; top: 6px; min-width: 20px; text-align: center;
+    background: var(--ink); color: #fff; border-radius: 999px;
+    padding: 1px 7px; font-size: 0.7rem; font-weight: 700;
+  }
+  .ph-bar { display: flex; gap: 4px; margin-top: 6px; }
+  .ph-bar .btn {
+    flex: 1; min-width: 0; padding: 3px 0; font-size: 0.85rem; line-height: 1.4;
+    display: flex; align-items: center; justify-content: center;
+  }
+
   /* --- phone layout --- */
   @media (max-width: 700px) {
     /* solid header: backdrop-filter would trap the fixed Save bar inside it */
@@ -291,7 +314,7 @@
     products: 'Items shown on the Menu page. “Featured” items also appear on the home page (first 6). Slug is the internal id — lowercase letters, numbers and dashes.',
     franchise: 'Partner outlets shown on the Franchise page. Phone and WhatsApp take the full number with country code (e.g. 919142081374) — leave either blank to fall back to the head-office number.',
     awards: 'Shown on the Achievements page and the home-page awards panel. Add an optional photo (certificate, trophy or ceremony). “ISO date” (YYYY-MM-DD) controls ordering metadata.',
-    achievers: 'The “highest target achievers” time-lapse under the home-page hero. Each slide needs a photo — slides without one are skipped. “Period” is the date caption (e.g. “Mar 2026”). Order here is the order they appear.',
+    achievers: 'The “highest target achievers” time-lapse under the home-page hero. Each slide needs at least one photo — slides without one are skipped. Add several and they rotate in order within that slide before the show moves on. “Period” is the date caption (e.g. “Mar 2026”).',
     faqs: 'Shown on the Contact page.',
     videos: 'YouTube videos on the Achievements page. Paste the full YouTube link — the video ID is picked out automatically.',
     pillars: 'The three promise cards on the home page. Icon is one of the site’s icon names (heart, mountain, leaf, star, sparkle…).',
@@ -307,6 +330,15 @@
   let setupMode = false;
   let pendingImageIndex = null;
   let pendingImageList = 'products'; // which list the upload writes into
+  let pendingGallery = false; // true → append to images[] instead of image
+
+  // Every photo of an item: the gallery if set, else the legacy single image.
+  // Mirrors photosOf() in src/data/site.ts so panel and site agree.
+  const photosOf = (item) => {
+    const list = Array.isArray(item.images) ? item.images : [];
+    const all = list.length ? list : item.image ? [item.image] : [];
+    return all.map((s) => (s || '').trim()).filter(Boolean);
+  };
 
   const $ = (s) => document.querySelector(s);
   const esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -443,7 +475,19 @@
 
     achievers() {
       const list = state.achievers || [];
-      const cards = list.map((a, i) => `
+      const cards = list.map((a, i) => {
+        const photos = photosOf(a);
+        const grid = photos.map((src, p) => `
+          <div class="ph">
+            <img class="ph-img" src="${esc(src)}" alt="" />
+            <span class="ph-n">${p + 1}</span>
+            <div class="ph-bar">
+              <button class="btn btn-sm" data-action="move-photo" data-list="achievers" data-i="${i}" data-p="${p}" data-dir="-1" ${p === 0 ? 'disabled' : ''} title="Move left">←</button>
+              <button class="btn btn-sm" data-action="move-photo" data-list="achievers" data-i="${i}" data-p="${p}" data-dir="1" ${p === photos.length - 1 ? 'disabled' : ''} title="Move right">→</button>
+              <button class="btn btn-sm btn-danger" data-action="del-photo" data-list="achievers" data-i="${i}" data-p="${p}" title="Remove photo">✕</button>
+            </div>
+          </div>`).join('');
+        return `
         <div class="card">
           <div class="row-head"><span class="tag">Slide ${i + 1}</span><span class="spacer"></span>${itemButtons('achievers', i)}</div>
           <div class="grid cols-2">
@@ -451,17 +495,19 @@
             ${text('Period / date caption', `achievers.${i}.period`)}
           </div>
           <div style="margin-top:12px">${text('Achievement', `achievers.${i}.achievement`, { area: true })}</div>
-          <div class="img-row">
-            ${a.image
-              ? `<img class="thumb" src="${esc(a.image)}" alt="" />`
-              : '<span class="thumb none">🎯</span>'}
-            <button class="btn btn-sm" data-action="pick-image" data-list="achievers" data-i="${i}">📷 ${a.image ? 'Replace' : 'Upload'} photo…</button>
-            ${a.image ? `<button class="btn btn-sm btn-danger" data-action="clear-image" data-list="achievers" data-i="${i}">Remove</button>` : ''}
-            <span class="img-note">${a.image ? esc(a.image) : '⚠ No photo — this slide is skipped on the site.'}</span>
+          <div class="ph-head">
+            <strong>Photos</strong>
+            <span class="img-note">${photos.length
+              ? `${photos.length} photo${photos.length === 1 ? '' : 's'}${photos.length > 1 ? ' — they rotate in order on the home page' : ''}`
+              : '⚠ No photos — this slide is skipped on the site.'}</span>
+            <span class="spacer"></span>
+            <button class="btn btn-sm" data-action="add-photos" data-list="achievers" data-i="${i}">📷 Add photo${photos.length ? 's' : ''}…</button>
           </div>
-        </div>`).join('');
-      return `<div class="add-bar"><button class="btn btn-primary" data-action="add" data-list="achievers" data-tpl='{"name":"","achievement":"","period":""}'>＋ Add achiever</button></div>
-              ${cards || '<p class="empty">No achievers yet — add one, then upload a photo.</p>'}`;
+          ${photos.length ? `<div class="ph-grid">${grid}</div>` : ''}
+        </div>`;
+      }).join('');
+      return `<div class="add-bar"><button class="btn btn-primary" data-action="add" data-list="achievers" data-tpl='{"name":"","achievement":"","period":"","images":[]}'>＋ Add achiever</button></div>
+              ${cards || '<p class="empty">No achievers yet — add one, then upload photos.</p>'}`;
     },
 
     faqs() {
@@ -657,22 +703,28 @@
     achievers(focus) {
       const list = state.achievers || [];
       if (!list.length) return '<p class="preview-empty">No achievers yet — add one to see the slideshow here.</p>';
-      const live = list.filter((a) => a.image).length;
+      const live = list.filter((a) => photosOf(a).length).length;
+      const shots = list.reduce((n, a) => n + photosOf(a).length, 0);
       return `<span class="pv-eyebrow">★ Hall of achievers</span>
         <h2 class="pv-h" style="font-size:1.6rem;margin:10px 0 2px">Our highest target achievers</h2>
-        <p class="pv-desc" style="margin:0 0 4px">${live} of ${list.length} slide${list.length === 1 ? '' : 's'} will show on the home page${live < list.length ? ' — the rest need a photo.' : '.'}</p>
-        ${list.map((a, i) => `
+        <p class="pv-desc" style="margin:0 0 4px">${live} of ${list.length} slide${list.length === 1 ? '' : 's'} will show on the home page${live < list.length ? ' — the rest need a photo. ' : '. '}${shots > live ? `${shots} photos rotate in total.` : ''}</p>
+        ${list.map((a, i) => {
+          const photos = photosOf(a);
+          return `
         <div class="pv-list-card${i === focus ? ' flash' : ''}" data-pv="${i}">
-          ${a.image
+          ${photos.length
             ? `<div style="position:relative;margin-bottom:10px">
-                 <img src="${esc(a.image)}" alt="" style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;border:2px solid var(--ink);display:block" />
+                 <img src="${esc(photos[0])}" alt="" style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;border:2px solid var(--ink);display:block" />
                  <span style="position:absolute;left:8px;top:8px;background:var(--ink);color:#fff;border-radius:999px;padding:2px 8px;font-size:0.68rem;font-weight:700">Slide ${i + 1}</span>
-               </div>`
+                 ${photos.length > 1 ? `<span style="position:absolute;right:8px;top:8px;background:var(--cream);border:2px solid var(--ink);border-radius:999px;padding:1px 8px;font-size:0.68rem;font-weight:700">🖼 ${photos.length} photos</span>` : ''}
+               </div>
+               ${photos.length > 1 ? `<div style="display:flex;gap:6px;margin:-4px 0 10px;flex-wrap:wrap">${photos.slice(1).map((src) => `<img src="${esc(src)}" alt="" style="width:46px;height:34px;object-fit:cover;border-radius:6px;border:1.5px solid var(--ink)" />`).join('')}</div>` : ''}`
             : `<div style="width:100%;aspect-ratio:16/9;border-radius:12px;border:2px dashed var(--ink);margin-bottom:10px;background:linear-gradient(135deg,#fdf0c2,#ffe9c2);display:grid;place-items:center;color:var(--ink-40);font-size:0.72rem;font-weight:700;letter-spacing:0.04em;text-transform:uppercase">🎯 No photo — slide skipped</div>`}
           ${a.period ? `<p class="pv-date" style="margin:0 0 2px">🕑 ${esc(a.period)}</p>` : ''}
           <h4 class="pv-h" style="font-size:1.1rem;margin:0 0 3px">${esc(a.name) || '<span style="color:var(--ink-40)">Untitled achiever</span>'}</h4>
           <p class="pv-desc" style="margin:0">${esc(a.achievement) || '<span style="color:var(--ink-40)">No achievement yet.</span>'}</p>
-        </div>`).join('')}`;
+        </div>`;
+        }).join('')}`;
     },
     faqs(focus) {
       if (!state.faqs.length) return '<p class="preview-empty">No FAQs yet.</p>';
@@ -802,7 +854,40 @@
     if (action === 'pick-image') {
       pendingImageIndex = +i;
       pendingImageList = list || 'products';
+      pendingGallery = false;
+      $('#file-input').multiple = false;
       $('#file-input').click();
+      return;
+    }
+    // Gallery upload: append one or more photos to item.images[].
+    if (action === 'add-photos') {
+      pendingImageIndex = +i;
+      pendingImageList = list;
+      pendingGallery = true;
+      $('#file-input').multiple = true;
+      $('#file-input').click();
+      return;
+    }
+    if (action === 'del-photo') {
+      const item = get(state, list)[+i];
+      item.images = photosOf(item);
+      item.images.splice(+btn.dataset.p, 1);
+      delete item.image; // folded into images[]; drop the legacy field
+      markDirty();
+      renderPanel();
+      return;
+    }
+    if (action === 'move-photo') {
+      const item = get(state, list)[+i];
+      item.images = photosOf(item);
+      const from = +btn.dataset.p;
+      const to = from + +dir;
+      if (to >= 0 && to < item.images.length) {
+        [item.images[from], item.images[to]] = [item.images[to], item.images[from]];
+        delete item.image;
+        markDirty();
+        renderPanel();
+      }
       return;
     }
     if (action === 'clear-image') {
@@ -833,28 +918,45 @@
   });
 
   $('#file-input').addEventListener('change', async (e) => {
-    const file = e.target.files[0];
+    const files = [...e.target.files];
     e.target.value = '';
-    if (!file || pendingImageIndex == null) return;
-    setStatus('Uploading…');
+    if (!files.length || pendingImageIndex == null) return;
+    const item = get(state, pendingImageList)[pendingImageIndex];
+    const many = pendingGallery;
     try {
-      const headers = { 'x-filename': encodeURIComponent(file.name), 'x-admin-token': token };
-      const res = await fetch('/api/admin/upload', { method: 'POST', headers, body: file });
-      if (res.status === 401) {
-        showAuth(false, 'Session expired — log in to continue');
-        setStatus('');
-        return;
+      const paths = [];
+      for (const [n, file] of files.entries()) {
+        setStatus(files.length > 1 ? `Uploading ${n + 1} of ${files.length}…` : 'Uploading…');
+        const headers = { 'x-filename': encodeURIComponent(file.name), 'x-admin-token': token };
+        const res = await fetch('/api/admin/upload', { method: 'POST', headers, body: file });
+        if (res.status === 401) {
+          showAuth(false, 'Session expired — log in to continue');
+          setStatus('');
+          return;
+        }
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || res.statusText);
+        paths.push(data.path);
       }
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || res.statusText);
-      get(state, pendingImageList)[pendingImageIndex].image = data.path;
+      if (many) {
+        // Append to the gallery, folding in any legacy single photo first.
+        item.images = [...photosOf(item), ...paths];
+        delete item.image;
+      } else {
+        item.image = paths[0];
+      }
       markDirty();
       renderPanel();
-      setStatus('Photo uploaded — remember to Save changes');
+      setStatus(
+        paths.length > 1
+          ? `${paths.length} photos uploaded — remember to Save changes`
+          : 'Photo uploaded — remember to Save changes',
+      );
     } catch (err) {
       setStatus(`✗ ${err.message}`, 'err');
     } finally {
       pendingImageIndex = null;
+      pendingGallery = false;
     }
   });
 

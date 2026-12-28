@@ -222,7 +222,9 @@
       "name": "Add your top achiever",
       "achievement": "Replace this slide in the admin panel — Achievers tab.",
       "period": "Example",
-      "image": "/images/award-ceremony.jpg"
+      "images": [
+        "/images/award-ceremony.jpg"
+      ]
     }
   ]
 }

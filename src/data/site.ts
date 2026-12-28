@@ -60,8 +60,27 @@ export type Achiever = {
   achievement?: string;
   /** When, e.g. "Mar 2026" — shown as the time-lapse caption. */
   period?: string;
-  /** Site-root path, e.g. /images/uploads/achiever.jpg (set via the admin panel) */
+  /**
+   * Photos for this achiever, in the order they rotate. Site-root paths,
+   * e.g. /images/uploads/achiever.jpg (set via the admin panel).
+   */
+  images?: string[];
+  /**
+   * Legacy single photo, kept so content saved before galleries existed
+   * still renders. `photosOf()` folds it into the gallery list.
+   */
   image?: string;
+};
+
+/**
+ * Every photo for one achiever, oldest field last: the gallery if present,
+ * otherwise the legacy single `image`. Blank entries are dropped so a
+ * half-filled row in the admin panel never renders an empty frame.
+ */
+export const photosOf = (a: Achiever): string[] => {
+  const list = Array.isArray(a.images) ? a.images : [];
+  const all = list.length ? list : a.image ? [a.image] : [];
+  return all.map((s) => (s || '').trim()).filter(Boolean);
 };
 
 export const site = content.site;
