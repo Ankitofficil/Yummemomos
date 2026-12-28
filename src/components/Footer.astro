@@ -1,5 +1,5 @@
 ---
-import { site, nav } from '../data/site';
+import { site, nav, landline } from '../data/site';
 import Icon from './Icon.astro';
 import StoreBadges from './StoreBadges.astro';
 
@@ -33,6 +33,15 @@ const socials = [
             <>{i > 0 && <span> · </span>}<a href={`tel:+${p.value}`} class="hover:text-chili-700">{p.label}</a></>
           ))}
         </p>
+        {landline && (
+          <p class="flex items-center gap-2">
+            <Icon name="phone" size={18} class="shrink-0 text-herb" />
+            <span>
+              <a href={`tel:${landline.value}`} class="hover:text-chili-700">{landline.label}</a>
+              <span class="text-ink/50"> · support landline</span>
+            </span>
+          </p>
+        )}
         <p class="flex items-center gap-2">
           <Icon name="mail" size={18} class="shrink-0 text-chili-600" />
           <a href={`mailto:${site.email}`} class="hover:text-chili-700">{site.email}</a>

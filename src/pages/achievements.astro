@@ -26,19 +26,26 @@ import { awards, videos } from '../data/site';
             <span class="absolute -left-[0.6rem] top-1 grid h-5 w-5 place-items-center rounded-full bg-fry text-ink ring-4 ring-cream">
               <Icon name="star" size={12} />
             </span>
-            <div class="sticker p-6">
-              {a.image && (
-                <img
-                  src={a.image}
-                  alt={`${a.title}${a.by ? ` — ${a.by}` : ''}`}
-                  loading="lazy"
-                  decoding="async"
-                  class="mb-4 w-full rounded-xl border-2 border-ink object-contain"
-                />
+            <div class="sticker award-card p-6">
+              {(a.date || a.iso) && (
+                <p class="award-date">
+                  <Icon name="clock" size={14} />
+                  <time datetime={a.iso}>{a.date || a.iso}</time>
+                </p>
               )}
-              <p class="text-sm font-semibold text-tang-600">{a.date}</p>
-              <h2 class="mt-1 text-2xl">{a.title}</h2>
+              <h2 class="mt-3 text-2xl">{a.title}</h2>
               <p class="mt-1 text-ink/70">{a.by}</p>
+              {a.image && (
+                <figure class="award-figure mt-4">
+                  <img
+                    src={a.image}
+                    alt={`${a.title}${a.by ? ` — ${a.by}` : ''}`}
+                    loading="lazy"
+                    decoding="async"
+                    class="award-img"
+                  />
+                </figure>
+              )}
             </div>
           </li>
         ))}
@@ -62,3 +69,47 @@ import { awards, videos } from '../data/site';
 
   <ContactStrip />
 </BaseLayout>
+
+<style>
+  /* Date reads as a dated stamp on the timeline, not body copy. */
+  .award-date {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    border: 2px solid var(--color-ink);
+    border-radius: 999px;
+    background: var(--color-fry);
+    padding: 0.25rem 0.75rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--color-ink);
+    box-shadow: 2px 2px 0 0 var(--color-ink);
+  }
+
+  /* Photos get a framed, gently zooming presentation. */
+  .award-figure {
+    margin: 0;
+    overflow: hidden;
+    border: 2px solid var(--color-ink);
+    border-radius: 1rem;
+    background: linear-gradient(135deg, var(--color-cream), var(--color-fry-100));
+    box-shadow: 3px 4px 0 0 var(--color-ink);
+  }
+  .award-img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
+    transition: transform 0.6s var(--ease-out-soft);
+  }
+  .award-card:hover .award-img,
+  .award-card:focus-within .award-img {
+    transform: scale(1.05);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .award-img { transition: none; }
+    .award-card:hover .award-img,
+    .award-card:focus-within .award-img { transform: none; }
+  }
+</style>

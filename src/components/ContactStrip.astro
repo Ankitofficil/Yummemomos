@@ -1,5 +1,5 @@
 ---
-import { site } from '../data/site';
+import { site, landline } from '../data/site';
 import Icon from './Icon.astro';
 ---
 <section class="container-x py-14 md:py-20">
@@ -17,6 +17,11 @@ import Icon from './Icon.astro';
       <a href={`tel:+${site.phones[0].value}`} class="btn border-2 border-ink text-ink hover:bg-ink/10">
         <Icon name="phone" size={18} /> Call {site.phones[0].label}
       </a>
+      {landline && (
+        <a href={`tel:${landline.value}`} class="btn border-2 border-ink/70 text-ink hover:bg-ink/10">
+          <Icon name="phone" size={18} /> Landline {landline.label}
+        </a>
+      )}
     </div>
   </div>
 </section>

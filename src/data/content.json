@@ -48,7 +48,12 @@
       "google": "https://g.co/kgs/5iSGFkQ"
     },
     "vision": "Enabling and empowering individuals in transforming societies by serving convenient food that saves time and builds reliability and simplicity — created in an agile, innovative, trusted work environment backed by simple, sustainable systems.",
-    "mission": "To deliver convenience in the daily food experience."
+    "mission": "To deliver convenience in the daily food experience.",
+    "landline": {
+      "label": "0657-0000000",
+      "value": "06570000000",
+      "note": "Mon–Sun · 9:30 AM – 7:30 PM"
+    }
   },
   "pillars": [
     {
@@ -141,7 +146,8 @@
       "title": "Best Momo Manufacturer in Jharkhand",
       "by": "Awarded by Actress Jayaparda",
       "date": "10 Aug 2025",
-      "iso": "2025-08-10"
+      "iso": "2025-08-10",
+      "image": "/images/award-ceremony.jpg"
     },
     {
       "title": "Best Momo Manufacturer Jharkhand",
@@ -209,6 +215,14 @@
     {
       "q": "How does a franchise / stockist partnership work?",
       "a": "Share your details through the enquiry form or WhatsApp us directly — our team will walk you through products, terms and next steps."
+    }
+  ],
+  "achievers": [
+    {
+      "name": "Add your top achiever",
+      "achievement": "Replace this slide in the admin panel — Achievers tab.",
+      "period": "Example",
+      "image": "/images/award-ceremony.jpg"
     }
   ]
 }

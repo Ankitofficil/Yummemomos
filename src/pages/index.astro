@@ -5,6 +5,7 @@ import ProductCard from '../components/ProductCard.astro';
 import AppDownload from '../components/AppDownload.astro';
 import ContactStrip from '../components/ContactStrip.astro';
 import Marquee from '../components/Marquee.astro';
+import AchieversTimeLapse from '../components/AchieversTimeLapse.astro';
 import WaveDivider from '../components/WaveDivider.astro';
 import { site, pillars, products, awards } from '../data/site';
 
@@ -83,6 +84,9 @@ const featured = products.filter((p) => p.featured).slice(0, 6);
 
   <!-- ============================ MARQUEE ============================ -->
   <Marquee />
+
+  <!-- ==================== TOP TARGET ACHIEVERS (time-lapse) ==================== -->
+  <AchieversTimeLapse />
 
   <!-- ============================ PILLARS ============================ -->
   <section class="container-x py-12 md:py-16" aria-labelledby="pillars-heading">

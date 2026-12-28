@@ -281,6 +281,7 @@
     ['products', '🥟 Products'],
     ['franchise', '🏪 Franchise'],
     ['awards', '🏆 Awards'],
+    ['achievers', '🎯 Achievers'],
     ['faqs', '❓ FAQs'],
     ['videos', '▶ Videos'],
     ['pillars', '✨ Pillars'],
@@ -290,6 +291,7 @@
     products: 'Items shown on the Menu page. “Featured” items also appear on the home page (first 6). Slug is the internal id — lowercase letters, numbers and dashes.',
     franchise: 'Partner outlets shown on the Franchise page. Phone and WhatsApp take the full number with country code (e.g. 919142081374) — leave either blank to fall back to the head-office number.',
     awards: 'Shown on the Achievements page and the home-page awards panel. Add an optional photo (certificate, trophy or ceremony). “ISO date” (YYYY-MM-DD) controls ordering metadata.',
+    achievers: 'The “highest target achievers” time-lapse under the home-page hero. Each slide needs a photo — slides without one are skipped. “Period” is the date caption (e.g. “Mar 2026”). Order here is the order they appear.',
     faqs: 'Shown on the Contact page.',
     videos: 'YouTube videos on the Achievements page. Paste the full YouTube link — the video ID is picked out automatically.',
     pillars: 'The three promise cards on the home page. Icon is one of the site’s icon names (heart, mountain, leaf, star, sparkle…).',
@@ -439,6 +441,29 @@
               ${cards || '<p class="empty">No awards yet.</p>'}`;
     },
 
+    achievers() {
+      const list = state.achievers || [];
+      const cards = list.map((a, i) => `
+        <div class="card">
+          <div class="row-head"><span class="tag">Slide ${i + 1}</span><span class="spacer"></span>${itemButtons('achievers', i)}</div>
+          <div class="grid cols-2">
+            ${text('Name (outlet or partner)', `achievers.${i}.name`)}
+            ${text('Period / date caption', `achievers.${i}.period`)}
+          </div>
+          <div style="margin-top:12px">${text('Achievement', `achievers.${i}.achievement`, { area: true })}</div>
+          <div class="img-row">
+            ${a.image
+              ? `<img class="thumb" src="${esc(a.image)}" alt="" />`
+              : '<span class="thumb none">🎯</span>'}
+            <button class="btn btn-sm" data-action="pick-image" data-list="achievers" data-i="${i}">📷 ${a.image ? 'Replace' : 'Upload'} photo…</button>
+            ${a.image ? `<button class="btn btn-sm btn-danger" data-action="clear-image" data-list="achievers" data-i="${i}">Remove</button>` : ''}
+            <span class="img-note">${a.image ? esc(a.image) : '⚠ No photo — this slide is skipped on the site.'}</span>
+          </div>
+        </div>`).join('');
+      return `<div class="add-bar"><button class="btn btn-primary" data-action="add" data-list="achievers" data-tpl='{"name":"","achievement":"","period":""}'>＋ Add achiever</button></div>
+              ${cards || '<p class="empty">No achievers yet — add one, then upload a photo.</p>'}`;
+    },
+
     faqs() {
       const cards = state.faqs.map((f, i) => `
         <div class="card">
@@ -512,6 +537,18 @@
         </div>
         ${phones}
         <div class="add-bar"><button class="btn" data-action="add" data-list="site.phones" data-tpl='{"label":"","value":"","note":""}'>＋ Add phone</button></div>
+        <div class="card"><h3>Customer support landline</h3>
+          <p class="img-note" style="margin:0 0 10px">
+            A fixed support line shown on the Contact page, in the footer and on the contact strip.
+            Keep the STD code in both boxes — “Shown as” is what visitors read (e.g. 0657-2345678),
+            “Dial value” is digits only (e.g. 06572345678). Leave both blank to hide the landline.
+          </p>
+          <div class="grid cols-3">
+            ${text('Shown as', 'site.landline.label')}
+            ${text('Dial value (digits only)', 'site.landline.value', { mono: true })}
+            ${text('Staffed hours', 'site.landline.note')}
+          </div>
+        </div>
         <div class="card"><h3>Contact</h3>
           <div class="grid cols-2">
             ${text('Email', 'site.email', { mono: true })}
@@ -551,6 +588,7 @@
     products: 'Menu page', awards: 'Achievements', faqs: 'Contact · FAQ',
     videos: 'Achievements · videos', pillars: 'Home · promises', site: 'Site-wide',
     franchise: 'Franchise · locations',
+    achievers: 'Home · achievers',
   };
   const preview = {
     products(focus) {
@@ -614,6 +652,26 @@
               <p class="pv-desc" style="margin:0">${esc(a.by)}</p>
             </div>
           </div>
+        </div>`).join('')}`;
+    },
+    achievers(focus) {
+      const list = state.achievers || [];
+      if (!list.length) return '<p class="preview-empty">No achievers yet — add one to see the slideshow here.</p>';
+      const live = list.filter((a) => a.image).length;
+      return `<span class="pv-eyebrow">★ Hall of achievers</span>
+        <h2 class="pv-h" style="font-size:1.6rem;margin:10px 0 2px">Our highest target achievers</h2>
+        <p class="pv-desc" style="margin:0 0 4px">${live} of ${list.length} slide${list.length === 1 ? '' : 's'} will show on the home page${live < list.length ? ' — the rest need a photo.' : '.'}</p>
+        ${list.map((a, i) => `
+        <div class="pv-list-card${i === focus ? ' flash' : ''}" data-pv="${i}">
+          ${a.image
+            ? `<div style="position:relative;margin-bottom:10px">
+                 <img src="${esc(a.image)}" alt="" style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;border:2px solid var(--ink);display:block" />
+                 <span style="position:absolute;left:8px;top:8px;background:var(--ink);color:#fff;border-radius:999px;padding:2px 8px;font-size:0.68rem;font-weight:700">Slide ${i + 1}</span>
+               </div>`
+            : `<div style="width:100%;aspect-ratio:16/9;border-radius:12px;border:2px dashed var(--ink);margin-bottom:10px;background:linear-gradient(135deg,#fdf0c2,#ffe9c2);display:grid;place-items:center;color:var(--ink-40);font-size:0.72rem;font-weight:700;letter-spacing:0.04em;text-transform:uppercase">🎯 No photo — slide skipped</div>`}
+          ${a.period ? `<p class="pv-date" style="margin:0 0 2px">🕑 ${esc(a.period)}</p>` : ''}
+          <h4 class="pv-h" style="font-size:1.1rem;margin:0 0 3px">${esc(a.name) || '<span style="color:var(--ink-40)">Untitled achiever</span>'}</h4>
+          <p class="pv-desc" style="margin:0">${esc(a.achievement) || '<span style="color:var(--ink-40)">No achievement yet.</span>'}</p>
         </div>`).join('')}`;
     },
     faqs(focus) {
@@ -949,6 +1007,12 @@
     // Older content.json files predate the Franchise tab — normalise so the
     // list renderers and "Add location" have something to work with.
     if (!Array.isArray(state.franchise)) state.franchise = [];
+    // Likewise for the Achievers time-lapse and the support landline, both of
+    // which were added after the first content.json files were written.
+    if (!Array.isArray(state.achievers)) state.achievers = [];
+    if (!state.site.landline || typeof state.site.landline !== 'object') {
+      state.site.landline = { label: '', value: '', note: '' };
+    }
     setStatus('');
     applyPreviewVisibility();
     renderTabs();

@@ -40,10 +40,50 @@ export type Award = {
   image?: string;
 };
 
+/** A landline / fixed support line. Dial value keeps the STD code, no spaces. */
+export type Landline = {
+  /** As printed on the site, e.g. 0657-2345678 */
+  label: string;
+  /** Dial value, digits only, e.g. 06572345678 */
+  value: string;
+  /** Staffed hours shown beside the number. */
+  note?: string;
+};
+
+/**
+ * One slide of the home-page "top target achievers" time-lapse.
+ * Managed from the admin panel — add, reorder and photograph each achiever.
+ */
+export type Achiever = {
+  name: string;
+  /** What they achieved, e.g. "Highest monthly target — 1,240 boxes" */
+  achievement?: string;
+  /** When, e.g. "Mar 2026" — shown as the time-lapse caption. */
+  period?: string;
+  /** Site-root path, e.g. /images/uploads/achiever.jpg (set via the admin panel) */
+  image?: string;
+};
+
 export const site = content.site;
 export const pillars = content.pillars;
 export const products: Product[] = content.products;
 export const awards: Award[] = content.awards;
+/** Home-page time-lapse of the firm's highest target achievers. */
+export const achievers: Achiever[] = content.achievers ?? [];
+/**
+ * Customer-support landline, or undefined when it hasn't been filled in.
+ * The admin panel keeps blank boxes rather than dropping the key, so an
+ * empty label/value counts as "not set" and the site hides the line entirely.
+ */
+const rawLandline = (content.site as { landline?: Partial<Landline> }).landline;
+export const landline: Landline | undefined =
+  rawLandline?.label?.trim() && rawLandline?.value?.trim()
+    ? {
+        label: rawLandline.label.trim(),
+        value: rawLandline.value.replace(/[^\d+]/g, ''),
+        note: rawLandline.note?.trim() || undefined,
+      }
+    : undefined;
 export const videos = content.videos;
 export const faqs = content.faqs;
 export const franchise: Franchise[] = content.franchise;

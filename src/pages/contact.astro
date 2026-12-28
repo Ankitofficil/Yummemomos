@@ -1,7 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Icon from '../components/Icon.astro';
-import { site, faqs } from '../data/site';
+import { site, faqs, landline } from '../data/site';
 
 const mapQuery = encodeURIComponent(
   `${site.name}, ${site.address.full}`
@@ -45,6 +45,25 @@ const socials = [
             <Icon name="whatsapp" size={18} /> Message on WhatsApp
           </a>
         </div>
+
+        {landline && (
+          <div class="sticker p-6">
+            <span class="grid h-11 w-11 place-items-center rounded-2xl bg-herb-50 text-herb"><Icon name="phone" size={24} /></span>
+            <h2 class="mt-4 text-xl">Customer support landline</h2>
+            <p class="mt-2 text-[0.95rem] text-ink/70">
+              Prefer a landline? Our support desk takes order, delivery and billing queries.
+            </p>
+            <p class="mt-3 flex flex-wrap items-center gap-2">
+              <a href={`tel:${landline.value}`} class="font-display text-2xl font-bold hover:text-chili-700">{landline.label}</a>
+              {landline.note && (
+                <span class="rounded-full bg-fry/25 px-2 py-0.5 text-xs font-semibold text-tang-600">{landline.note}</span>
+              )}
+            </p>
+            <a href={`tel:${landline.value}`} class="btn mt-4 w-full border-2 border-ink text-ink hover:bg-ink/10">
+              <Icon name="phone" size={18} /> Call support
+            </a>
+          </div>
+        )}
 
         <div class="sticker p-6">
           <div class="grid gap-4 sm:grid-cols-2">

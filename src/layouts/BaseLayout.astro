@@ -3,7 +3,7 @@ import '../styles/global.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import MobileActionBar from '../components/MobileActionBar.astro';
-import { site } from '../data/site';
+import { site, landline } from '../data/site';
 
 interface Props {
   title: string;
@@ -30,7 +30,10 @@ const jsonLd = {
   description: site.description,
   image: ogUrl,
   url: 'https://www.yummemomos.com',
-  telephone: site.phones.map((p) => `+${p.value}`),
+  telephone: [
+    ...site.phones.map((p) => `+${p.value}`),
+    ...(landline ? [landline.value] : []),
+  ],
   email: site.email,
   foundingDate: String(site.established),
   priceRange: '₹₹',
