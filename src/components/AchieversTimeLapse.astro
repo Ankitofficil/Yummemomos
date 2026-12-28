@@ -405,8 +405,19 @@ const slides = achievers
       if (running) timer = setTimeout(advance, DELAY);
     }
 
-    // Manual control wins: once clicked, it stays where the visitor put it.
-    const stopAuto = () => { userStopped = true; };
+    // A click hands control over for a moment, not for good: rotation resumes
+    // a few seconds later from wherever the visitor left it, so the band never
+    // ends up frozen on one photo for the rest of the visit.
+    const RESUME = 15000;
+    let resumeTimer: ReturnType<typeof setTimeout> | null = null;
+    const stopAuto = () => {
+      userStopped = true;
+      if (resumeTimer) clearTimeout(resumeTimer);
+      resumeTimer = setTimeout(() => {
+        userStopped = false;
+        restart();
+      }, RESUME);
+    };
 
     // With a single achiever the arrows step through that gallery instead,
     // so manual control never leaves the visitor on a frozen photo.
