@@ -260,3 +260,48 @@
   .reveal { opacity: 1; transform: none; }
   .text-sunset { color: var(--color-chili-600); background: none; }
 }
+
+/* --- Touch comfort ------------------------------------------------------- */
+/* On phones the inline contact links (tel:, mailto:) and footer nav were
+   19–25px tall — under the ~44px a fingertip needs. Padding the links gives
+   a bigger target without changing how the text reads. */
+@media (max-width: 767px) {
+  /* Scoped away from header/nav: padding there widens the sticky bar and
+     pushed the page past 320px on small phones. */
+  footer nav a,
+  footer address a,
+  main a[href^='tel:'],
+  main a[href^='mailto:'],
+  footer a[href^='tel:'],
+  footer a[href^='mailto:'],
+  main p > a[href^='#'] {
+    display: inline-block;
+    padding-block: 0.4rem;
+  }
+}
+
+/* --- Motion -------------------------------------------------------------- */
+/* Buttons and cards give a little under the finger, so a tap feels answered
+   on devices with no hover state to fall back on. */
+@media (hover: none) {
+  .btn:active,
+  .sticker:active {
+    transform: scale(0.97);
+    transition: transform 0.12s var(--ease-out-soft);
+  }
+}
+
+/* Section headings draw their underline in as they arrive. */
+.reveal.is-visible .eyebrow {
+  animation: eyebrow-in 0.5s var(--ease-bounce) backwards;
+  animation-delay: calc(var(--reveal-delay, 0s) + 0.1s);
+}
+@keyframes eyebrow-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.96); }
+  to   { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn:active, .sticker:active { transform: none; }
+  .reveal.is-visible .eyebrow { animation: none; }
+}

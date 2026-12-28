@@ -126,12 +126,17 @@ const slides = achievers
 <style>
   .tl-frame {
     position: relative;
-    aspect-ratio: 16 / 10;
+    /* Taller on phones: a two-line name plus the achievement needs the room,
+       and a 16/10 crop pushed the caption out of the frame. */
+    aspect-ratio: 4 / 5;
     overflow: hidden;
     border: 2px solid var(--color-ink);
     border-radius: 2rem;
     background: linear-gradient(135deg, var(--color-cream), var(--color-fry-100));
     box-shadow: 6px 7px 0 0 var(--color-ink);
+  }
+  @media (min-width: 480px) {
+    .tl-frame { aspect-ratio: 16 / 10; }
   }
   @media (min-width: 768px) {
     /* Wide, but not so wide that portrait ceremony photos get cropped to a strip. */
@@ -197,11 +202,14 @@ const slides = achievers
     position: absolute;
     inset-inline: 0;
     bottom: 0;
-    padding: 2.5rem 1.25rem 1.25rem;
+    padding: 3rem 1.25rem 1.25rem;
+    /* Holds its density further up the frame, so a caption that runs to three
+       lines on a phone stays readable over a bright photo. */
     background: linear-gradient(
       to top,
-      rgba(26, 13, 4, 0.94) 0%,
-      rgba(26, 13, 4, 0.78) 45%,
+      rgba(26, 13, 4, 0.95) 0%,
+      rgba(26, 13, 4, 0.88) 55%,
+      rgba(26, 13, 4, 0.6) 80%,
       rgba(26, 13, 4, 0) 100%
     );
     text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
@@ -251,12 +259,12 @@ const slides = achievers
   /* Arrows */
   .tl-nav {
     position: absolute;
-    /* Sits above the caption scrim on phones, mid-frame from tablet up, so the
-       arrows never land on the achiever's name or date pill. */
-    top: 34%;
+    /* Phones: park the arrows in the upper third, well clear of the caption
+       block, which on a 4/5 frame can run to three lines. */
+    top: 26%;
     display: grid;
-    height: 2.5rem;
-    width: 2.5rem;
+    height: 2.75rem;
+    width: 2.75rem;
     translate: 0 -50%;
     place-items: center;
     border: 2px solid var(--color-ink);
@@ -281,22 +289,32 @@ const slides = achievers
     display: flex;
     justify-content: center;
     gap: 0.5rem;
-    margin-top: 1.25rem;
+    margin-top: 0.75rem;
   }
+  /* The bar stays slim, but a transparent pad around it gives the finger a
+     44px-tall target — the visible height alone was 8px. */
   .tl-dot {
     position: relative;
     height: 0.5rem;
     width: 2.5rem;
-    overflow: hidden;
+    overflow: visible;
     border: 2px solid var(--color-ink);
     border-radius: 999px;
     background: var(--color-cream);
+    margin: 1.1rem 0;
   }
+  .tl-dot::after {
+    content: '';
+    position: absolute;
+    inset: -1.1rem -0.25rem;
+  }
+  /* Keep the fill clipped to the bar now that the dot itself isn't. */
   .tl-dot-fill {
     position: absolute;
     inset: 0;
     display: block;
     width: 0;
+    border-radius: 999px;
     background: var(--color-chili-600, var(--color-ink));
   }
   .tl-dot[aria-selected='true'] .tl-dot-fill { width: 100%; }
@@ -433,9 +451,48 @@ const slides = achievers
     root.querySelector('[data-tl-prev]')?.addEventListener('click', () => step(-1));
     dots.forEach((d, i) => d.addEventListener('click', () => { stopAuto(); show(i); }));
 
-    root.addEventListener('pointerenter', () => { hovered = true; restart(); });
-    root.addEventListener('pointerleave', () => { hovered = false; restart(); });
-    root.addEventListener('focusin', () => { hovered = true; restart(); });
+    // Swipe: the expected gesture on a phone, where the arrows are small.
+    // Only a mostly-horizontal drag counts, so vertical page scrolling is
+    // never hijacked.
+    let swipeX = 0;
+    let swipeY = 0;
+    let swiping = false;
+    root.addEventListener('touchstart', (e) => {
+      const t = e.changedTouches[0];
+      swipeX = t.clientX;
+      swipeY = t.clientY;
+      swiping = true;
+    }, { passive: true });
+    root.addEventListener('touchend', (e) => {
+      if (!swiping) return;
+      swiping = false;
+      const t = e.changedTouches[0];
+      const dx = t.clientX - swipeX;
+      const dy = t.clientY - swipeY;
+      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) step(dx < 0 ? 1 : -1);
+    }, { passive: true });
+
+    // Hover-to-pause is a mouse idea. On touch, pointerenter fires on a tap
+    // and pointerleave never follows, which would leave the band paused for
+    // good — so only a real mouse sets `hovered`.
+    root.addEventListener('pointerenter', (e) => {
+      if (e.pointerType === 'touch') return;
+      hovered = true;
+      restart();
+    });
+    root.addEventListener('pointerleave', (e) => {
+      if (e.pointerType === 'touch') return;
+      hovered = false;
+      restart();
+    });
+    // Pause for keyboard focus only. A tap also focuses the button it hit, and
+    // on touch the matching focusout may never come — which would hold the
+    // band paused long after the finger has gone.
+    root.addEventListener('focusin', (e) => {
+      if (!(e.target as HTMLElement)?.matches?.(':focus-visible')) return;
+      hovered = true;
+      restart();
+    });
     root.addEventListener('focusout', () => { hovered = false; restart(); });
 
     root.addEventListener('keydown', (e) => {
