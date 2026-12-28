@@ -222,13 +222,17 @@
       "name": "Add your top achiever",
       "achievement": "Replace this slide in the admin panel — Achievers tab.",
       "period": "Example",
-      "image": "/images/award-ceremony.jpg"
+      "images": [
+        "/images/award-ceremony.jpg"
+      ]
     },
     {
       "name": "",
       "achievement": "",
       "period": "",
-      "image": "/images/uploads/dark-y2k-hd-wallpaper-for-laptop-my7pgg4v.jpg"
+      "images": [
+        "/images/uploads/dark-y2k-hd-wallpaper-for-laptop-my7pgg4v.jpg"
+      ]
     }
   ]
 }

@@ -6,9 +6,13 @@
 // empty, so an un-filled panel never leaves a hole in the page.
 // =============================================================================
 import Icon from './Icon.astro';
-import { achievers } from '../data/site';
+import { achievers, photosOf } from '../data/site';
 
-const slides = achievers.filter((a) => a.image);
+// One slide per achiever, each carrying its own gallery. Achievers with no
+// usable photo are dropped rather than rendered as an empty frame.
+const slides = achievers
+  .map((a) => ({ ...a, photos: photosOf(a) }))
+  .filter((a) => a.photos.length > 0);
 ---
 {slides.length > 0 && (
   <section class="container-x py-12 md:py-16" aria-labelledby="achievers-heading">
@@ -43,16 +47,30 @@ const slides = achievers.filter((a) => a.image);
           <figure
             class="tl-slide"
             data-tl-slide={i}
+            data-photos={a.photos.length}
             data-active={i === 0 ? 'true' : 'false'}
             aria-hidden={i === 0 ? 'false' : 'true'}
           >
-            <img
-              src={a.image}
-              alt={`${a.name}${a.achievement ? ` — ${a.achievement}` : ''}`}
-              loading={i === 0 ? 'eager' : 'lazy'}
-              decoding="async"
-              class="tl-img"
-            />
+            {a.photos.map((src, j) => (
+              <img
+                src={src}
+                alt={
+                  a.photos.length > 1
+                    ? `${a.name}${a.achievement ? ` — ${a.achievement}` : ''} (photo ${j + 1} of ${a.photos.length})`
+                    : `${a.name}${a.achievement ? ` — ${a.achievement}` : ''}`
+                }
+                loading={i === 0 && j === 0 ? 'eager' : 'lazy'}
+                decoding="async"
+                class="tl-img"
+                data-tl-photo={j}
+                data-photo-active={j === 0 ? 'true' : 'false'}
+              />
+            ))}
+            {a.photos.length > 1 && (
+              <span class="tl-count" aria-hidden="true">
+                <span data-tl-photo-index>1</span>/{a.photos.length}
+              </span>
+            )}
             <figcaption class="tl-caption">
               {a.period && (
                 <span class="tl-period"><Icon name="clock" size={14} /> {a.period}</span>
@@ -63,12 +81,22 @@ const slides = achievers.filter((a) => a.image);
           </figure>
         ))}
 
-        {slides.length > 1 && (
+        {(slides.length > 1 || slides[0].photos.length > 1) && (
           <>
-            <button type="button" class="tl-nav tl-prev" data-tl-prev aria-label="Previous achiever">
+            <button
+              type="button"
+              class="tl-nav tl-prev"
+              data-tl-prev
+              aria-label={slides.length > 1 ? 'Previous achiever' : 'Previous photo'}
+            >
               <Icon name="arrow" size={20} />
             </button>
-            <button type="button" class="tl-nav tl-next" data-tl-next aria-label="Next achiever">
+            <button
+              type="button"
+              class="tl-nav tl-next"
+              data-tl-next
+              aria-label={slides.length > 1 ? 'Next achiever' : 'Next photo'}
+            >
               <Icon name="arrow" size={20} />
             </button>
           </>
@@ -117,22 +145,47 @@ const slides = achievers.filter((a) => a.image);
     margin: 0;
     opacity: 0;
     visibility: hidden;
-    transition: opacity 0.9s var(--ease-out-soft), visibility 0s linear 0.9s;
+    transition: opacity 0.55s var(--ease-out-soft), visibility 0s linear 0.55s;
   }
   .tl-slide[data-active='true'] {
     opacity: 1;
     visibility: visible;
-    transition: opacity 0.9s var(--ease-out-soft), visibility 0s;
+    transition: opacity 0.55s var(--ease-out-soft), visibility 0s;
   }
+  /* Photos of one achiever stack in the frame and crossfade between
+     themselves, so a gallery rotates without moving the caption. */
   .tl-img {
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
     object-fit: cover;
+    opacity: 0;
+    transition: opacity 0.55s var(--ease-out-soft);
     /* Ken Burns drift gives the sequence its "time-lapse" feel. */
     transform: scale(1.04);
   }
-  .tl-slide[data-active='true'] .tl-img {
-    animation: tl-kenburns 7s ease-out forwards;
+  .tl-img[data-photo-active='true'] { opacity: 1; }
+  .tl-slide[data-active='true'] .tl-img[data-photo-active='true'] {
+    /* Matches the 3s cadence, so the drift completes before the next photo. */
+    animation: tl-kenburns 3.2s ease-out forwards;
+  }
+
+  /* "2/5" marker, so a multi-photo achiever reads as a gallery. */
+  .tl-count {
+    position: absolute;
+    right: 0.75rem;
+    top: 0.75rem;
+    border: 2px solid var(--color-ink);
+    border-radius: 999px;
+    background: var(--color-cream);
+    padding: 0.1rem 0.6rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--color-ink);
+  }
+  @media (min-width: 768px) {
+    .tl-count { right: 1.25rem; top: 1.25rem; }
   }
   @keyframes tl-kenburns {
     from { transform: scale(1.04) translate3d(0, 0, 0); }
@@ -248,11 +301,11 @@ const slides = achievers.filter((a) => a.image);
   }
   .tl-dot[aria-selected='true'] .tl-dot-fill { width: 100%; }
   .tl-dot[aria-selected='true'][data-running='true'] .tl-dot-fill {
-    animation: tl-fill var(--tl-delay, 5s) linear forwards;
+    animation: tl-fill var(--tl-delay, 3s) linear forwards;
   }
   @keyframes tl-fill {
-    from { width: 0; }
-    to   { width: 100%; }
+    from { width: var(--tl-from, 0%); }
+    to   { width: var(--tl-to, 100%); }
   }
 
   /* Reduced motion: no drift, no auto-advance bar — just a clean cut. */
@@ -268,20 +321,36 @@ const slides = achievers.filter((a) => a.image);
   // and stops autoplaying entirely once the visitor takes manual control.
   document.querySelectorAll<HTMLElement>('[data-timelapse]').forEach((root) => {
     const slides = [...root.querySelectorAll<HTMLElement>('[data-tl-slide]')];
-    if (slides.length < 2) return;
+    // One achiever with one photo is a still image — nothing to drive.
+    const photosIn = (s: HTMLElement) => [...s.querySelectorAll<HTMLElement>('[data-tl-photo]')];
+    const totalPhotos = slides.reduce((n, s) => n + photosIn(s).length, 0);
+    if (slides.length < 2 && totalPhotos < 2) return;
 
     const dots = [...root.querySelectorAll<HTMLElement>('[data-tl-dot]')];
     const counter = document.querySelector<HTMLElement>('[data-tl-index]');
-    const DELAY = 5000;
+    const DELAY = 3000;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
 
     let current = 0;
+    let photo = 0; // index of the visible photo within the current achiever
     let timer: ReturnType<typeof setTimeout> | null = null;
     let userStopped = false;
     let visible = false;
     let hovered = false;
 
     root.style.setProperty('--tl-delay', `${DELAY}ms`);
+
+    // Show one photo of the current achiever, leaving the caption untouched.
+    function showPhoto(next: number) {
+      const imgs = photosIn(slides[current]);
+      if (!imgs.length) return;
+      photo = (next + imgs.length) % imgs.length;
+      imgs.forEach((img, j) => {
+        img.dataset.photoActive = String(j === photo);
+      });
+      const label = slides[current].querySelector<HTMLElement>('[data-tl-photo-index]');
+      if (label) label.textContent = String(photo + 1);
+    }
 
     const show = (next: number) => {
       current = (next + slides.length) % slides.length;
@@ -292,15 +361,39 @@ const slides = achievers.filter((a) => a.image);
       });
       dots.forEach((d, i) => d.setAttribute('aria-selected', String(i === current)));
       if (counter) counter.textContent = String(current + 1);
+      showPhoto(0); // each achiever starts from its first photo
       restart();
     };
+
+    // Autoplay steps through this achiever's photos, then hands over to the
+    // next achiever — so a gallery is seen in full before the name changes.
+    function advance() {
+      const imgs = photosIn(slides[current]);
+      if (photo + 1 < imgs.length) {
+        showPhoto(photo + 1);
+        restart();
+      } else {
+        show(current + 1);
+      }
+    }
 
     // The progress bar is re-armed by replacing the node, so its CSS animation
     // starts from zero on every slide rather than continuing mid-flight.
     function armProgress(running: boolean) {
+      const imgs = photosIn(slides[current]).length || 1;
+      // The dot spans the whole achiever, so each photo fills one share of it.
+      const from = (photo / imgs) * 100;
+      const to = ((photo + 1) / imgs) * 100;
       dots.forEach((d, i) => {
-        const fill = d.querySelector('.tl-dot-fill');
-        if (fill) fill.replaceWith(fill.cloneNode(false));
+        const fill = d.querySelector('.tl-dot-fill') as HTMLElement | null;
+        if (fill) {
+          const fresh = fill.cloneNode(false) as HTMLElement;
+          if (i === current) {
+            fresh.style.setProperty('--tl-from', `${from}%`);
+            fresh.style.setProperty('--tl-to', `${to}%`);
+          }
+          fill.replaceWith(fresh);
+        }
         d.dataset.running = String(running && i === current);
       });
     }
@@ -310,14 +403,34 @@ const slides = achievers.filter((a) => a.image);
       timer = null;
       const running = !userStopped && visible && !hovered && !reduce.matches;
       armProgress(running);
-      if (running) timer = setTimeout(() => show(current + 1), DELAY);
+      if (running) timer = setTimeout(advance, DELAY);
     }
 
-    // Manual control wins: once clicked, it stays on that slide.
-    const stopAuto = () => { userStopped = true; };
+    // A click hands control over for a moment, not for good: rotation resumes
+    // a few seconds later from wherever the visitor left it, so the band never
+    // ends up frozen on one photo for the rest of the visit.
+    const RESUME = 15000;
+    let resumeTimer: ReturnType<typeof setTimeout> | null = null;
+    const stopAuto = () => {
+      userStopped = true;
+      if (resumeTimer) clearTimeout(resumeTimer);
+      resumeTimer = setTimeout(() => {
+        userStopped = false;
+        restart();
+      }, RESUME);
+    };
 
-    root.querySelector('[data-tl-next]')?.addEventListener('click', () => { stopAuto(); show(current + 1); });
-    root.querySelector('[data-tl-prev]')?.addEventListener('click', () => { stopAuto(); show(current - 1); });
+    // With a single achiever the arrows step through that gallery instead,
+    // so manual control never leaves the visitor on a frozen photo.
+    const soloGallery = slides.length === 1;
+    const step = (dir: number) => {
+      stopAuto();
+      if (soloGallery) { showPhoto(photo + dir); restart(); }
+      else show(current + dir);
+    };
+
+    root.querySelector('[data-tl-next]')?.addEventListener('click', () => step(1));
+    root.querySelector('[data-tl-prev]')?.addEventListener('click', () => step(-1));
     dots.forEach((d, i) => d.addEventListener('click', () => { stopAuto(); show(i); }));
 
     root.addEventListener('pointerenter', () => { hovered = true; restart(); });
@@ -326,8 +439,8 @@ const slides = achievers.filter((a) => a.image);
     root.addEventListener('focusout', () => { hovered = false; restart(); });
 
     root.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowRight') { stopAuto(); show(current + 1); }
-      else if (e.key === 'ArrowLeft') { stopAuto(); show(current - 1); }
+      if (e.key === 'ArrowRight') step(1);
+      else if (e.key === 'ArrowLeft') step(-1);
     });
 
     // Don't burn frames (or advance unseen slides) while scrolled away.
